@@ -1,0 +1,5 @@
+{
+  "name": "SmartBuild Tracker",
+  "description": "A smart construction job tracking system with public tracking and officer dashboard.",
+  "requestFramePermissions": []
+}

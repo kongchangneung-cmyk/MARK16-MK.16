@@ -1,9 +1,12 @@
-
 export enum RequestStatus {
-  PENDING = 'รอตรวจสอบ',
-  APPROVED = 'อนุมัติ',
-  REJECTED = 'ถูกตีกลับ',
-  IN_PROGRESS = 'อยู่ระหว่างดำเนินการ'
+  RECEIVED = 'รับคำขอ',
+  DOCUMENT_REVIEW = 'ตรวจสอบเอกสาร',
+  INCOMPLETE = 'เอกสารไม่ครบ',
+  IN_PROGRESS = 'อยู่ระหว่างพิจารณา',
+  SUBMITTED = 'เสนออนุมัติ',
+  APPROVED = 'อนุมัติแล้ว',
+  REJECTED = 'ไม่อนุมัติ',
+  PENDING = 'รอตรวจสอบ'
 }
 
 export enum ApplicantType {
@@ -11,69 +14,89 @@ export enum ApplicantType {
   JURISTIC = 'นิติบุคคล'
 }
 
-// PDF Page 2: Specific Request Categories
 export enum RequestCategory {
   OR1_PERMIT = 'ขออนุญาตก่อสร้าง (อ.1)',
   CHANGE_USE = 'ขอเปลี่ยนการใช้อาคาร',
-  CIVIL_CHECK = 'แจ้งการก่อสร้าง (ตรวจสอบเชิงรุก)',
+  CIVIL_CHECK = 'แจ้งการก่อสร้าง/ตรวจสอบเชิงรุก',
   ROR1_INSPECTION = 'ตรวจสอบสภาพอาคาร (ร.1)',
   SECTION_32 = 'อาคารควบคุมการใช้ (ม.32)',
-  ADMIN_ORDER = 'คำสั่งทางปกครอง (ม.40/41/42)',
   CERTIFICATE = 'รับรองสิ่งปลูกสร้าง'
 }
 
-export interface TimelineEvent {
-  date: string;
-  status: RequestStatus;
-  description: string;
-  actor: string; // e.g., "System", "Officer Smith"
-}
+export type UserRole = 'public' | 'admin' | 'officer' | 'approver';
 
-export interface ConstructionRequest {
-  id: string; // Tracking ID
-  
-  // PDF Requirement: Request Category
-  // Changed from RequestCategory enum to string to support dynamic topics
-  category: string;
-
-  // Applicant Information
-  applicantType: string; // ApplicantType
-  applicantName: string; // First Name or Company Name
-  applicantLastName?: string; // Only for Person
-  applicantPhone: string;
-  identificationNumber: string; // ID Card or Juristic ID (13 digits)
-
-  // Applicant Address
-  applicantAddressNo: string;
-  applicantAddressMoo: string;
-  applicantAddressSubDistrict: string;
-  applicantAddressDistrict: string;
-  applicantAddressProvince: string;
-
-  // Project Information
-  projectType: string; // e.g., Residential, Commercial
-  budget: number;
-  
-  // Project Location Details
+export interface BuildingRegistry {
+  buildingId: string;
+  buildingName: string;
+  buildingType: string;
+  houseNo: string;
+  moo: number;
+  road: string;
+  subDistrict: 'เหนือเมือง';
+  district: 'เมืองร้อยเอ็ด';
+  province: 'ร้อยเอ็ด';
   landDeedNo: string;
-  locationMoo: string;
-  locationSubDistrict: string; // Default: เหนือเมือง
-  locationDistrict: string; // Default: เมืองร้อยเอ็ด
-  locationProvince: string; // Default: ร้อยเอ็ด
-  
-  // Coordinates
   latitude: string;
   longitude: string;
-
-  // Derived/Legacy
-  location: string; // Display string (e.g., "Moo 1, Nuea Mueang")
-  
-  // Officer Notes
+  ownerName: string;
   note?: string;
+}
 
-  submissionDate: string;
+export interface Application {
+  trackingId: string;
+  buildingId: string;
+  requestType: string;
+  receivedDate: string;
+  applicantName: string;
+  applicantPhone: string;
+  latestStatus: RequestStatus;
+  responsibleOfficer: string;
+  createdAt: string;
+  updatedAt: string;
+  slaDueDate: string;
+}
+
+export interface StatusLog {
+  trackingId: string;
   status: RequestStatus;
-  timeline: TimelineEvent[];
+  detail: string;
+  actor: string;
+  timestamp: string;
+  ipAddress: string;
+  userAgent: string;
+}
+
+export type AppointmentStatus = 'นัดแล้ว' | 'เลื่อนนัด' | 'เสร็จสิ้น' | 'ยกเลิก';
+
+export interface Appointment {
+  appointmentId: string;
+  trackingId: string;
+  appointmentDate: string;
+  appointmentTime: string;
+  location: string;
+  inspector: string;
+  status: AppointmentStatus;
+  note?: string;
+}
+
+export interface AuditLog {
+  id: string;
+  actor: string;
+  role: Exclude<UserRole, 'public'>;
+  action: string;
+  target: string;
+  timestamp: string;
+  ipAddress: string;
+  userAgent: string;
+}
+
+export interface SystemUser {
+  id: string;
+  name: string;
+  role: Exclude<UserRole, 'public'>;
+  department: string;
+  lastLogin: string;
+  active: boolean;
 }
 
 export interface KPIStats {
@@ -81,6 +104,44 @@ export interface KPIStats {
   pending: number;
   approved: number;
   issued: number;
+  overdue: number;
+  todayAppointments: number;
+}
+
+export interface TimelineEvent {
+  date: string;
+  status: RequestStatus;
+  description: string;
+  actor: string;
+}
+
+export interface ConstructionRequest {
+  id: string;
+  category: string;
+  applicantType: string;
+  applicantName: string;
+  applicantLastName?: string;
+  applicantPhone: string;
+  identificationNumber: string;
+  applicantAddressNo: string;
+  applicantAddressMoo: string;
+  applicantAddressSubDistrict: string;
+  applicantAddressDistrict: string;
+  applicantAddressProvince: string;
+  projectType: string;
+  budget: number;
+  landDeedNo: string;
+  locationMoo: string;
+  locationSubDistrict: string;
+  locationDistrict: string;
+  locationProvince: string;
+  latitude: string;
+  longitude: string;
+  location: string;
+  note?: string;
+  submissionDate: string;
+  status: RequestStatus;
+  timeline: TimelineEvent[];
 }
 
 export interface ChartData {

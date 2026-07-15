@@ -1,156 +1,26 @@
+import React from 'react';
+import { Database, KeyRound, ShieldCheck, SlidersHorizontal, UsersRound } from 'lucide-react';
+import { auditLogs, users } from '../services/mockDataService';
 
-import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Settings, Save, RotateCcw, Tag } from 'lucide-react';
-import { CategoryService } from '../services/categoryService';
-
-const SystemConfig: React.FC = () => {
-  const [categories, setCategories] = useState<string[]>([]);
-  const [newCategory, setNewCategory] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [adding, setAdding] = useState(false);
-
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  const fetchCategories = async () => {
-    setLoading(true);
-    const data = await CategoryService.getAllCategories();
-    setCategories(data);
-    setLoading(false);
-  };
-
-  const handleAdd = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newCategory.trim()) return;
-
-    setAdding(true);
-    const success = await CategoryService.addCategory(newCategory.trim());
-    if (success) {
-      setNewCategory('');
-      await fetchCategories();
-    } else {
-      alert('หมวดหมู่นี้มีอยู่แล้ว');
-    }
-    setAdding(false);
-  };
-
-  const handleDelete = async (category: string) => {
-    if (window.confirm(`ยืนยันการลบหมวดหมู่ "${category}" ?`)) {
-      await CategoryService.deleteCategory(category);
-      await fetchCategories();
-    }
-  };
-
-  const handleReset = async () => {
-    if (window.confirm('ยืนยันการรีเซ็ตหมวดหมู่ทั้งหมดกลับเป็นค่าเริ่มต้น?')) {
-        await CategoryService.resetDefaults();
-        await fetchCategories();
-    }
-  };
-
-  return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <Settings className="w-8 h-8 text-slate-700" />
-            ตั้งค่าระบบ (System Configuration)
-          </h1>
-          <p className="mt-1 text-slate-500">จัดการข้อมูลหลักและหมวดหมู่ของระบบ</p>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="p-6 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
-            <div>
-                <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <Tag className="w-5 h-5 text-indigo-600" />
-                    จัดการหัวข้อคำขอ (Request Topics)
-                </h2>
-                <p className="text-sm text-slate-500">เพิ่มหรือลบประเภทคำขอที่ใช้ในระบบ</p>
-            </div>
-            <button 
-                onClick={handleReset}
-                className="text-xs text-slate-400 hover:text-slate-600 flex items-center gap-1 bg-white border border-slate-200 px-3 py-1.5 rounded-lg shadow-sm transition-colors"
-            >
-                <RotateCcw className="w-3 h-3" /> รีเซ็ตค่าเริ่มต้น
-            </button>
-        </div>
-
-        <div className="p-6">
-          {/* Add Form */}
-          <form onSubmit={handleAdd} className="flex gap-4 mb-8">
-            <div className="flex-grow">
-              <label htmlFor="category" className="sr-only">New Category</label>
-              <input
-                type="text"
-                id="category"
-                className="block w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-3 border"
-                placeholder="ระบุชื่อหัวข้อคำขอใหม่ (เช่น 'ขออนุญาตรื้อถอน', 'ยื่นแบบแปลนใหม่')..."
-                value={newCategory}
-                onChange={(e) => setNewCategory(e.target.value)}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={adding || !newCategory.trim()}
-              className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-lg shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 transition-all"
-            >
-              {adding ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-              ) : (
-                <>
-                  <Plus className="w-5 h-5 mr-1" /> เพิ่มหัวข้อ
-                </>
-              )}
-            </button>
-          </form>
-
-          {/* List */}
-          {loading ? (
-             <div className="text-center py-12 text-slate-400">Loading categories...</div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {categories.map((category, idx) => (
-                    <div 
-                        key={idx} 
-                        className="flex items-center justify-between p-4 bg-white border border-slate-100 rounded-xl shadow-sm hover:shadow-md hover:border-indigo-100 transition-all group"
-                    >
-                        <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-full bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">
-                                {idx + 1}
-                            </div>
-                            <span className="text-slate-700 font-medium">{category}</span>
-                        </div>
-                        <button
-                            onClick={() => handleDelete(category)}
-                            className="p-2 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-full transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
-                            title="ลบหัวข้อ"
-                        >
-                            <Trash2 className="w-4 h-4" />
-                        </button>
-                    </div>
-                ))}
-            </div>
-          )}
-          
-          <div className="mt-8 p-4 bg-blue-50 rounded-lg border border-blue-100 flex items-start">
-             <div className="flex-shrink-0">
-                 <Settings className="w-5 h-5 text-blue-600" />
-             </div>
-             <div className="ml-3">
-                 <h3 className="text-sm font-medium text-blue-800">คำแนะนำระบบ</h3>
-                 <p className="text-sm text-blue-700 mt-1">
-                     การเพิ่มหรือลบหัวข้อตรงนี้จะมีผลกับหน้า "สร้างคำขอใหม่" และตัวกรองข้อมูลในหน้าจัดการทันที 
-                     แต่จะไม่มีผลย้อนหลังกับข้อมูลเก่าที่บันทึกไปแล้ว
-                 </p>
-             </div>
-          </div>
-        </div>
-      </div>
+const SystemConfig: React.FC = () => (
+  <main className="mx-auto max-w-7xl px-4 py-8">
+    <div className="mb-6"><p className="font-semibold text-blue-800">Admin / Settings</p><h1 className="text-3xl font-extrabold text-slate-950">จัดการผู้ใช้งาน ความปลอดภัย และ Audit Logs</h1><p className="mt-2 text-slate-600">รองรับ Login Authentication, Role-based Access Control, Session Timeout, การล็อก Tracking ID และบันทึก IP/User Agent</p></div>
+    <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-bold"><UsersRound className="h-5 w-5 text-blue-900" />users</h2>
+        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm"><thead className="bg-slate-100"><tr><th className="p-3">User ID</th><th className="p-3">ชื่อ</th><th className="p-3">Role</th><th className="p-3">หน่วยงาน</th><th className="p-3">เข้าสู่ระบบล่าสุด</th><th className="p-3">สถานะ</th></tr></thead><tbody>{users.map(user => <tr key={user.id} className="border-b border-slate-100"><td className="p-3 font-bold text-blue-900">{user.id}</td><td className="p-3">{user.name}</td><td className="p-3"><span className="rounded-full bg-blue-50 px-3 py-1 font-bold text-blue-900">{user.role}</span></td><td className="p-3">{user.department}</td><td className="p-3">{new Date(user.lastLogin).toLocaleString('th-TH')}</td><td className="p-3 text-emerald-700">ใช้งาน</td></tr>)}</tbody></table></div>
+      </section>
+      <aside className="space-y-6">
+        <Card icon={<ShieldCheck />} title="RBAC" text="Admin ดูทุกส่วนและ Audit Logs, Officer รับคำขอ/นัดตรวจ/ออกใบนัด, Approver ตรวจสอบและอนุมัติ/ไม่อนุมัติ" />
+        <Card icon={<KeyRound />} title="Session Timeout" text="ตั้งค่า Timeout ตัวอย่าง 30 นาที พร้อมนโยบายรหัสผ่านและสิทธิ์แก้ไขข้อมูลตามบทบาท" />
+        <Card icon={<Database />} title="Relational Database" text="ตารางหลัก users, building_registry, applications, status_logs, appointments, audit_logs" />
+        <Card icon={<SlidersHorizontal />} title="ตั้งค่าหน่วยงาน" text="ชื่อหน่วยงาน โลโก้ เลขหนังสือ รูปแบบ PDF และโดเมนสำหรับ QR Code" />
+      </aside>
     </div>
-  );
-};
+    <section className="mt-6 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><h2 className="mb-4 text-lg font-bold">audit_logs</h2><div className="grid gap-3">{auditLogs.map(log => <div key={log.id} className="rounded-2xl bg-slate-50 p-4"><p className="font-bold text-slate-900">{log.id} • {log.action} • {log.target}</p><p className="text-sm text-slate-600">{log.actor} ({log.role}) • {new Date(log.timestamp).toLocaleString('th-TH')}</p><p className="text-xs text-slate-500">IP {log.ipAddress} / {log.userAgent}</p></div>)}</div></section>
+  </main>
+);
+
+const Card: React.FC<{ icon: React.ReactNode; title: string; text: string }> = ({ icon, title, text }) => <div className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-slate-200"><div className="mb-3 inline-flex rounded-2xl bg-blue-50 p-3 text-blue-900">{React.cloneElement(icon as React.ReactElement<{ className?: string }>, { className: 'h-6 w-6' })}</div><h3 className="font-bold text-slate-950">{title}</h3><p className="mt-1 text-sm text-slate-600">{text}</p></div>;
 
 export default SystemConfig;
